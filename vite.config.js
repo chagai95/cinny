@@ -45,6 +45,21 @@ const copyFiles = {
   ],
 };
 
+// index.html's manifest link must follow the deploy base (`/` on Netlify,
+// `/cinny-dev/` self-hosted) — publicDir is off, so Vite never rewrites it itself.
+function manifestLinkBase() {
+  let base = '/';
+  return {
+    name: 'manifest-link-base',
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml(html) {
+      return html.replace('href="/manifest.json"', `href="${base}manifest.json"`);
+    },
+  };
+}
+
 function serverMatrixSdkCryptoWasm(wasmFilePath) {
   return {
     name: 'vite-plugin-serve-matrix-sdk-crypto-wasm',
@@ -94,6 +109,7 @@ export default defineConfig({
       // The function to generate import names of top-level await promise in each chunk module
       promiseImportName: (i) => `__tla_${i}`,
     }),
+    manifestLinkBase(),
     viteStaticCopy(copyFiles),
     vanillaExtractPlugin(),
     wasm(),
@@ -105,7 +121,19 @@ export default defineConfig({
       injectRegister: false,
       manifest: false,
       injectManifest: {
-        injectionPoint: undefined,
+        // Precache the app shell so a reopen (or offline open) never re-downloads
+        // the bundle. element-call, locales and sourcemaps stay network-served.
+        globPatterns: [
+          'index.html',
+          'manifest.json',
+          'assets/**/*.{js,css,wasm,woff2}',
+          'public/android/*.png',
+        ],
+        globIgnores: ['**/*.map', 'public/element-call/**', 'public/locales/**'],
+        // the main bundle (~4 MB) and the crypto wasm exceed workbox's 2 MB default
+        maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
+        // assets/* names are content-hashed already
+        dontCacheBustURLsMatching: /^assets\//,
       },
       devOptions: {
         enabled: true,

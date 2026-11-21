@@ -18,8 +18,11 @@ import { RootErrorBoundary } from './app/components/error-boundary/AppErrorPage'
 import './app/i18n';
 import { claimIfUncontrolled, pushSessionToSW } from './sw-session';
 import { getFallbackSession } from './app/state/sessions';
+import { initPersistentStorageRequest } from './storage-persist';
 
 document.body.classList.add(configClass, varsClass);
+
+initPersistentStorageRequest();
 
 // Register Service Worker
 if ('serviceWorker' in navigator) {

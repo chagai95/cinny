@@ -46,6 +46,7 @@ import { RouteSpaceProvider, Space, SpaceRouteRoomProvider, SpaceSearch } from '
 import { Explore, FeaturedRooms, PublicRooms } from './client/explore';
 import { Notifications, Inbox, Invites } from './client/inbox';
 import { setAfterLoginRedirectPath } from './afterLoginRedirectPath';
+import { getLastVisitedPath, saveLastVisitedPath } from './lastVisitedPath';
 import { Room } from '../features/room';
 import { Lobby } from '../features/lobby';
 import { WelcomePage } from './client/WelcomePage';
@@ -84,7 +85,9 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
       <Route
         index
         loader={() => {
-          if (getFallbackSession()) return redirect(getHomePath());
+          // A fresh launch (home-screen app start_url, or typing the bare URL)
+          // reopens where he left off instead of the room list.
+          if (getFallbackSession()) return redirect(getLastVisitedPath() ?? getHomePath());
           const afterLoginPath = getAppPathFromHref(getOriginBaseUrl(), window.location.href);
           if (afterLoginPath) setAfterLoginRedirectPath(afterLoginPath);
           return redirect(getLoginPath());
@@ -305,10 +308,13 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
     </Route>
   );
 
-  if (hashRouter?.enabled) {
-    return createHashRouter(routes, { basename: hashRouter.basename });
-  }
-  return createBrowserRouter(routes, {
-    basename: import.meta.env.BASE_URL,
-  });
+  const router = hashRouter?.enabled
+    ? createHashRouter(routes, { basename: hashRouter.basename })
+    : createBrowserRouter(routes, {
+        basename: import.meta.env.BASE_URL,
+      });
+
+  router.subscribe((state) => saveLastVisitedPath(state.location.pathname));
+
+  return router;
 };

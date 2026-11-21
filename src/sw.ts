@@ -1,7 +1,52 @@
 /// <reference lib="WebWorker" />
 
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { StaleWhileRevalidate } from 'workbox-strategies';
+
 export type {};
-declare const self: ServiceWorkerGlobalScope;
+declare const self: ServiceWorkerGlobalScope & {
+  // injected by the build; absent in the dev server and the Node unit tests
+  __WB_MANIFEST?: Parameters<typeof precacheAndRoute>[0];
+};
+
+/**
+ * App shell: every hashed bundle file plus index.html is precached, so reopening
+ * the app costs no network and works offline. The precache manifest is injected
+ * at build time (vite-plugin-pwa); a new deploy = a byte-different sw.js, which
+ * the browser picks up on the next open (sw.js is served no-cache) and installs
+ * in the background — skipWaiting/clientsClaim below make it take over at once.
+ */
+const precacheManifest = self.__WB_MANIFEST ?? [];
+precacheAndRoute(precacheManifest);
+cleanupOutdatedCaches();
+
+/**
+ * Navigations (the hash router only ever navigates to the base URL) are answered
+ * from the precached index.html, so the app opens instantly and offline. The dev
+ * server injects an empty manifest — index.html is not precached there, so the
+ * route must not be bound to it.
+ */
+if (precacheManifest.length > 0) {
+  registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')));
+}
+
+/**
+ * config.json and the locale files are small, un-hashed and needed at boot:
+ * serve the cached copy immediately and refresh it in the background, so an
+ * offline or flaky-network open still boots.
+ */
+registerRoute(
+  ({ url, request }) =>
+    request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    (url.pathname.endsWith('/config.json') || url.pathname.includes('/public/locales/')),
+  new StaleWhileRevalidate({ cacheName: 'cinny-runtime-v1' })
+);
 
 type SessionInfo = {
   accessToken: string;
