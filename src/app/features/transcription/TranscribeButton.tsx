@@ -1,4 +1,11 @@
-import React, { MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  MouseEventHandler,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Box,
   Chip,
@@ -28,6 +35,7 @@ import {
   requestTranscription,
 } from './transcribeApi';
 import { describeTranscript, pollForBetter, runTranscriptFlow } from './transcriptFlow';
+import { VIEWPORT_MARGIN, placePopover } from './placePopover';
 
 /** After this long without an answer the request is a live transcription, not a lookup. */
 const SLOW_AFTER_MS = 1500;
@@ -77,6 +85,8 @@ export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeBu
   // future change made the Close button conditional the trap still has
   // something to hold and cannot throw.
   const menuRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   // Cache the transcript in component state so re-opening does not re-request.
@@ -176,6 +186,46 @@ export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeBu
     [poll, onUpdate, isCancelled]
   );
 
+  // Keep the open popover on screen: re-place it whenever its content changes
+  // size (loading → transcript → better transcript), and on resize / rotation.
+  const open = !!anchor;
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    let frameId = 0;
+    let observed: HTMLElement | undefined;
+    let observer: ResizeObserver | undefined;
+    function place() {
+      const menu = menuRef.current;
+      const content = contentRef.current;
+      const button = buttonRef.current;
+      if (!menu || !content || !button) {
+        // Not mounted yet (or remounted by a boundary retry): try next frame.
+        frameId = requestAnimationFrame(place);
+        return;
+      }
+      if (observed !== content) {
+        if (observed) observer?.unobserve(observed);
+        observer?.observe(content);
+        observed = content;
+      }
+      placePopover(button, menu, content);
+    }
+    function schedule() {
+      cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(place);
+    }
+    if (typeof ResizeObserver === 'function') observer = new ResizeObserver(schedule);
+    place();
+    window.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frameId);
+      observer?.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('resize', schedule);
+    };
+  }, [open]);
+
   const handleOpen: MouseEventHandler<HTMLButtonElement> = (evt) => {
     setCopied(false);
     setAnchor(evt.currentTarget.getBoundingClientRect());
@@ -229,11 +279,27 @@ export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeBu
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu ref={menuRef} tabIndex={-1} style={{ maxWidth: '100vw', width: 'max-content' }}>
+          <Menu
+            ref={menuRef}
+            tabIndex={-1}
+            style={{
+              // Placed by placePopover (fixed to the screen, not by PopOut's
+              // one-time measurement) before the first paint.
+              position: 'fixed',
+              width: 'max-content',
+              maxWidth: `calc(100vw - ${2 * VIEWPORT_MARGIN}px)`,
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+            }}
+          >
             <Box
+              ref={contentRef}
               direction="Column"
               gap="200"
-              style={{ padding: config.space.S300, maxWidth: '20rem' }}
+              style={{
+                padding: config.space.S300,
+                maxWidth: `min(20rem, calc(100vw - ${2 * VIEWPORT_MARGIN}px))`,
+              }}
             >
               <Box alignItems="Center" justifyContent="SpaceBetween" gap="200">
                 <Box alignItems="Center" gap="200">
@@ -278,7 +344,7 @@ export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeBu
               {!loading && !error && result && (
                 <Box direction="Column" gap="200">
                   {/* Rendered as plain text — never HTML. */}
-                  <Text size="T300" style={{ whiteSpace: 'pre-wrap' }}>
+                  <Text size="T300" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {result.text}
                   </Text>
                   {described?.progress && (
@@ -316,6 +382,7 @@ export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeBu
       }
     >
       <IconButton
+        ref={buttonRef}
         onClick={handleOpen}
         variant="SurfaceVariant"
         size="300"
