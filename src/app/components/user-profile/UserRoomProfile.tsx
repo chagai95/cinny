@@ -1,4 +1,4 @@
-import { Box, Button, config, Icon, Icons, Text } from 'folds';
+import { Box, Button, config, Icon, Icons, Spinner, Text } from 'folds';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserHero, UserHeroName } from './UserHero';
@@ -23,6 +23,7 @@ import { CreatorChip } from './CreatorChip';
 import { getDirectCreatePath, withSearchParam } from '../../pages/pathUtils';
 import { DirectCreateSearchParams } from '../../pages/paths';
 import { useOpenMediaViewer } from '../../features/media-viewer/state';
+import { useExistingChat } from '../../features/open-chat/useExistingChat';
 
 type UserRoomProfileProps = {
   userId: string;
@@ -61,13 +62,35 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
   const presence = useUserPresence(userId);
   const openMediaViewer = useOpenMediaViewer();
 
-  const handleMessage = () => {
+  // "Open chat" goes to the chat that already exists with this person (also for
+  // bridged contacts, whose chat m.direct lists under another id). Only a plain
+  // Matrix user without any chat gets upstream's "Message" → create-chat page.
+  const existingChat = useExistingChat(userId, displayName);
+  const chatStatus = existingChat.state.status;
+  const noChatWithGhost = existingChat.state.status === 'none' && existingChat.state.ghost;
+  const chatBusy = chatStatus === 'looking' || existingChat.opening;
+
+  const handleMessage = async () => {
+    if (chatStatus === 'error') {
+      existingChat.retry();
+      return;
+    }
+    if (chatStatus === 'found') {
+      if (await existingChat.open()) closeUserRoomProfile();
+      return;
+    }
+    if (chatStatus !== 'none' || noChatWithGhost) return;
     closeUserRoomProfile();
     const directSearchParam: DirectCreateSearchParams = {
       userId,
     };
     navigate(withSearchParam(getDirectCreatePath(), directSearchParam));
   };
+
+  let chatLabel = 'Open chat';
+  if (chatStatus === 'error') chatLabel = 'Try again';
+  else if (noChatWithGhost) chatLabel = 'No chat yet';
+  else if (chatStatus === 'none') chatLabel = 'Message';
 
   return (
     <Box direction="Column">
@@ -88,10 +111,26 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
                   variant="Primary"
                   fill="Solid"
                   radii="300"
-                  before={<Icon size="50" src={Icons.Message} filled />}
+                  before={
+                    chatBusy ? (
+                      <Spinner size="50" variant="Primary" fill="Solid" />
+                    ) : (
+                      <Icon size="50" src={Icons.Message} filled />
+                    )
+                  }
                   onClick={handleMessage}
+                  disabled={chatBusy || noChatWithGhost}
+                  aria-disabled={chatBusy || noChatWithGhost}
+                  title={
+                    noChatWithGhost
+                      ? 'No chat with this person yet'
+                      : (chatStatus === 'error' &&
+                          'Could not check your chats. Tap to try again.') ||
+                        undefined
+                  }
+                  data-open-chat={chatStatus}
                 >
-                  <Text size="B300">Message</Text>
+                  <Text size="B300">{chatLabel}</Text>
                 </Button>
               </Box>
             )}
