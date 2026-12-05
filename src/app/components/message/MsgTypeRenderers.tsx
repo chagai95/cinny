@@ -229,9 +229,20 @@ type MVideoProps = {
   content: IVideoContent;
   renderAsFile: () => ReactNode;
   renderVideoContent: (props: RenderVideoContentProps) => ReactNode;
+  /**
+   * Extra action(s) for the header row, shown left of the download button
+   * (the transcribe button). In the header so nothing ever covers the player.
+   */
+  renderHeaderAction?: (props: { url: string; encInfo?: IEncryptedFile }) => ReactNode;
   outlined?: boolean;
 };
-export function MVideo({ content, renderAsFile, renderVideoContent, outlined }: MVideoProps) {
+export function MVideo({
+  content,
+  renderAsFile,
+  renderVideoContent,
+  renderHeaderAction,
+  outlined,
+}: MVideoProps) {
   const videoInfo = content?.info;
   const mxcUrl = content.file?.url ?? content.url;
   const safeMimeType = getBlobSafeMimeType(videoInfo?.mimetype ?? '');
@@ -254,12 +265,15 @@ export function MVideo({ content, renderAsFile, renderVideoContent, outlined }: 
           body={filename}
           mimeType={safeMimeType}
           after={
-            <FileDownloadButton
-              filename={filename}
-              url={mxcUrl}
-              mimeType={safeMimeType}
-              encInfo={content.file}
-            />
+            <>
+              {renderHeaderAction?.({ url: mxcUrl, encInfo: content.file })}
+              <FileDownloadButton
+                filename={filename}
+                url={mxcUrl}
+                mimeType={safeMimeType}
+                encInfo={content.file}
+              />
+            </>
           }
         />
       </AttachmentHeader>

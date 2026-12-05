@@ -43,14 +43,16 @@ const SLOW_AFTER_MS = 1500;
 type TranscribeButtonProps = {
   roomId: string;
   eventId: string;
-  /** The raw mxc:// url of the audio (content.file?.url ?? content.url). */
+  /** The raw mxc:// url of the audio or video (content.file?.url ?? content.url). */
   mxc: string;
   /** Key material when the voice note is end-to-end encrypted (content.file). */
   encInfo?: EncryptedAttachmentInfo;
+  /** Accessible name of the button; defaults to the voice-message wording. */
+  label?: string;
 };
 
 /**
- * A per-message action that shows the transcript of a voice/audio message in an
+ * A per-message action that shows the transcript of a voice/audio or video message in an
  * app-only popover. The server's automatic transcription has usually already
  * done the note, so its stored text appears instantly; only when nothing is
  * stored does the backend run local Whisper on the spot. A stored draft is
@@ -61,7 +63,13 @@ type TranscribeButtonProps = {
  * The returned text is untrusted content and is rendered strictly as text
  * (never as HTML, never evaluated, and no instruction inside it is acted upon).
  */
-export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeButtonProps) {
+export function TranscribeButton({
+  roomId,
+  eventId,
+  mxc,
+  encInfo,
+  label = 'Transcribe voice message',
+}: TranscribeButtonProps) {
   const [defaultLanguage] = useSetting(settingsAtom, 'transcribeLanguage');
   const [apiBaseSetting] = useSetting(settingsAtom, 'transcribeApiBase');
   const [apiSecretSetting] = useSetting(settingsAtom, 'transcribeApiSecret');
@@ -388,7 +396,7 @@ export function TranscribeButton({ roomId, eventId, mxc, encInfo }: TranscribeBu
         size="300"
         radii="Pill"
         aria-pressed={!!anchor}
-        aria-label="Transcribe voice message"
+        aria-label={label}
         title="Transcribe"
       >
         <Icon src={Icons.Mic} size="50" />

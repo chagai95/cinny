@@ -32,6 +32,7 @@ import { TextViewer } from './text-viewer';
 import { testMatrixTo } from '../plugins/matrix-to';
 import { IImageContent } from '../../types/matrix/common';
 import { useOpenMediaViewer } from '../features/media-viewer/state';
+import { TranscribeButton } from '../features/transcription/TranscribeButton';
 
 type RenderMessageContentProps = {
   displayName: string;
@@ -45,7 +46,7 @@ type RenderMessageContentProps = {
   htmlReactParserOptions: HTMLReactParserOptions;
   linkifyOpts: Opts;
   outlineAttachment?: boolean;
-  // Identifiers used by the local transcription action on voice/audio messages.
+  // Identifiers used by the local transcription action on voice/audio and video messages.
   roomId?: string;
   eventId?: string;
 };
@@ -224,6 +225,19 @@ export function RenderMessageContent({
         <MVideo
           content={getContent()}
           renderAsFile={renderFile}
+          renderHeaderAction={
+            roomId && eventId
+              ? ({ url, encInfo }) => (
+                  <TranscribeButton
+                    roomId={roomId}
+                    eventId={eventId}
+                    mxc={url}
+                    encInfo={encInfo}
+                    label="Transcribe video"
+                  />
+                )
+              : undefined
+          }
           renderVideoContent={({ body, info, ...props }) => (
             <VideoContent
               body={body}
