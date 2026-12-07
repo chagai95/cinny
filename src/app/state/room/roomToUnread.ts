@@ -24,6 +24,7 @@ import {
   getUnreadInfo,
   getUnreadInfoIfUnread,
   isNotificationEvent,
+  roomHaveUnread,
 } from '../../utils/room';
 import { roomToParentsAtom } from './roomToParents';
 import { useStateEventCallback } from '../../hooks/useStateEventCallback';
@@ -238,7 +239,7 @@ type UnreadScheduler = {
   dispose: () => void;
 };
 
-const createUnreadScheduler = (
+export const createUnreadScheduler = (
   mx: MatrixClient,
   setUnreadAtom: (action: RoomToUnreadAction) => void
 ): UnreadScheduler => {
@@ -302,6 +303,57 @@ const createUnreadScheduler = (
       pending.clear();
     },
   };
+};
+
+/**
+ * What one of the user's own read receipts means for a room's unread state.
+ *
+ * A receipt from the user is NOT proof that the room is read: it can point at
+ * an older message than the newest one. That is the normal case after the tab
+ * was closed for a while — one catch-up `/sync` carries the new messages AND
+ * the receipt of whatever was read elsewhere in between (another device, or a
+ * bridge mirroring a read on the phone). The SDK emits the timeline events
+ * first and the receipt after them, and only the last queued update per room
+ * survives the batch, so answering every own receipt with a DELETE made such a
+ * chat vanish from the unread list with messages still unread.
+ *
+ * So the room is looked at again, by position (`roomHaveUnread`: is there a
+ * message after the event the user has read up to?):
+ *  - still unread  → PUT the current counts. The SDK stores the server's
+ *    `unread_notifications` before it emits anything for the room, so they
+ *    are current here;
+ *  - read to the end, or the newest event is the user's own → DELETE. The
+ *    notification counts are deliberately not consulted for this: they are
+ *    stale until the server echoes the receipt, and reading to the end has to
+ *    clear the badge at once (the local echo of the receipt lands here).
+ *
+ * Returns `undefined` when the receipt is not the user's own.
+ */
+export const receiptUnreadUpdate = (
+  mx: MatrixClient,
+  room: Room,
+  mEvent: MatrixEvent
+): RoomToUnreadUpdate | undefined => {
+  const myUserId = mx.getUserId();
+  if (!myUserId) return undefined;
+  if (room.isSpaceRoom()) return undefined;
+  const content = mEvent.getContent<ReceiptContent>();
+
+  const isMyReceipt = Object.keys(content).find((eventId) =>
+    (Object.keys(content[eventId]) as ReceiptType[]).find(
+      (receiptType) => content[eventId][receiptType][myUserId]
+    )
+  );
+  if (!isMyReceipt) return undefined;
+
+  if (
+    room.getMyMembership() === Membership.Join &&
+    getNotificationType(mx, room.roomId) !== NotificationType.Mute &&
+    roomHaveUnread(mx, room)
+  ) {
+    return { type: 'PUT', unreadInfo: getUnreadInfo(room) };
+  }
+  return { type: 'DELETE', roomId: room.roomId };
 };
 
 export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roomToUnreadAtom) => {
@@ -379,24 +431,12 @@ export const useBindRoomToUnreadAtom = (mx: MatrixClient, unreadAtom: typeof roo
 
   useEffect(() => {
     const handleReceipt = (mEvent: MatrixEvent, room: Room) => {
-      const myUserId = mx.getUserId();
-      if (!myUserId) return;
-      if (room.isSpaceRoom()) return;
       // Staged start-up: receipts replayed from the saved record land here too.
-      // They are harmless — a replayed room is not in the map before the scan at
-      // replay 'done' (DELETE is a no-op), and a live message for it is queued
-      // after its replayed receipt (the later PUT wins) — while a live receipt
+      // They are re-evaluated like live ones, so the worst they can do is list a
+      // chat that the scan at replay 'done' lists anyway — while a live receipt
       // (read on another device while this tab was closed) must clear the badge now.
-      const content = mEvent.getContent<ReceiptContent>();
-
-      const isMyReceipt = Object.keys(content).find((eventId) =>
-        (Object.keys(content[eventId]) as ReceiptType[]).find(
-          (receiptType) => content[eventId][receiptType][myUserId]
-        )
-      );
-      if (isMyReceipt) {
-        scheduler.queue({ type: 'DELETE', roomId: room.roomId });
-      }
+      const update = receiptUnreadUpdate(mx, room, mEvent);
+      if (update) scheduler.queue(update);
     };
     mx.on(RoomEvent.Receipt, handleReceipt);
     return () => {
