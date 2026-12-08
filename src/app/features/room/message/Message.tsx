@@ -71,6 +71,7 @@ import { PowerIcon } from '../../../components/power';
 import colorMXID from '../../../../util/colorMXID';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { MessageTranslation } from '../../translation/MessageTranslation';
+import { MessageTranslateItem } from '../../translation/MessageTranslateItem';
 import { IrrelevantContent, MessageIrrelevantItem, useIrrelevantMarkers } from '../../irrelevant';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
@@ -835,7 +836,7 @@ export const Message = as<'div', MessageProps>(
             {/* In-app translation (per-message button + inline translation, auto-translate when on).
                 Self-contained; renders nothing unless the translate backend is configured and this
                 is a text message. Kept separate from the transcription UI to minimize conflicts. */}
-            {!edit && <MessageTranslation mEvent={mEvent} roomId={room.roomId} />}
+            {!edit && <MessageTranslation mEvent={mEvent} room={room} />}
           </>
         )}
         {reactions}
@@ -1076,6 +1077,11 @@ export const Message = as<'div', MessageProps>(
                                 Edit Message
                               </Text>
                             </MenuItem>
+                          )}
+                          {/* Translate: always in the menu for a text message, whatever the
+                              chat's "Show Translate button" switch and the message's language. */}
+                          {!mEvent.isRedacted() && !edit && (
+                            <MessageTranslateItem mEvent={mEvent} onClose={closeMenu} />
                           )}
                           {!mEvent.isRedacted() && (
                             <MessageIrrelevantItem

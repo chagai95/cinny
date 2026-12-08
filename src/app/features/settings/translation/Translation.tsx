@@ -2,6 +2,7 @@ import React, { MouseEventHandler, useState } from 'react';
 import {
   Box,
   Button,
+  Chip,
   Icon,
   IconButton,
   Icons,
@@ -21,7 +22,14 @@ import { SettingTile } from '../../../components/setting-tile';
 import { SequenceCardStyle } from '../styles.css';
 import { stopPropagation } from '../../../utils/keyboard';
 import { useTranslationConfig, useTranslationSettings } from '../../translation/useTranslation';
-import { TRANSLATION_LANGUAGES, langFlag, langName } from '../../translation/languages';
+import {
+  READ_LANGUAGE_OPTIONS,
+  TRANSLATION_LANGUAGES,
+  langFlag,
+  langName,
+  readLanguageName,
+} from '../../translation/languages';
+import { useReadLanguages } from '../../translation/useInlineTranslate';
 
 type LanguageSelectProps = {
   value: string;
@@ -109,7 +117,7 @@ function AutoTranslate() {
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile
           title="Auto-translate all messages everywhere"
-          description="Automatically translate every incoming message into your chosen language, in all chats. Runs on your own server (offline) — nothing is sent to a cloud translator. You can still translate any single message on demand with the Translate button under it."
+          description="Automatically translate every incoming message into your chosen language, in all chats. Runs on your own server (offline) — nothing is sent to a cloud translator. You can still translate any single message on demand from its menu (right-click or long-press)."
           after={
             <Switch
               variant="Primary"
@@ -145,6 +153,63 @@ function AutoTranslate() {
   );
 }
 
+function TranslateButton() {
+  const { languages, setLanguages } = useReadLanguages();
+  // a code set from another device that is not in the list still gets its chip
+  const extra = languages.filter((code) => !READ_LANGUAGE_OPTIONS.some((l) => l.code === code));
+  const options = [...READ_LANGUAGE_OPTIONS, ...extra.map((code) => ({ code, name: '' }))];
+  const toggle = (code: string) => {
+    const next = languages.includes(code)
+      ? languages.filter((c) => c !== code)
+      : [...languages, code];
+    setLanguages(next).catch(() => undefined);
+  };
+
+  return (
+    <Box direction="Column" gap="100">
+      <Text size="L400">Translate button</Text>
+
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Translate button under messages"
+          description="Off in every chat until you turn it on for a chat: open the chat's settings, General, Show Translate button in this chat. Even then it only shows under messages in a language you do not read. Translate is always in a message's menu (right-click or long-press)."
+        />
+      </SequenceCard>
+
+      <SequenceCard
+        className={SequenceCardStyle}
+        variant="SurfaceVariant"
+        direction="Column"
+        gap="400"
+      >
+        <SettingTile
+          title="Languages I read"
+          description="Messages in these languages never get a Translate button. The language of a message is worked out on this device; short or mixed messages get no button. Shared with your other devices."
+        />
+        <Box wrap="Wrap" gap="200" data-read-languages>
+          {options.map((lang) => {
+            const selected = languages.includes(lang.code);
+            return (
+              <Chip
+                key={lang.code}
+                variant={selected ? 'Primary' : 'Secondary'}
+                outlined={!selected}
+                radii="Pill"
+                aria-pressed={selected}
+                data-lang={lang.code}
+                onClick={() => toggle(lang.code)}
+                before={selected ? <Icon size="50" src={Icons.Check} /> : undefined}
+              >
+                <Text size="T300">{lang.name || readLanguageName(lang.code)}</Text>
+              </Chip>
+            );
+          })}
+        </Box>
+      </SequenceCard>
+    </Box>
+  );
+}
+
 type TranslationProps = {
   requestClose: () => void;
 };
@@ -169,6 +234,7 @@ export function Translation({ requestClose }: TranslationProps) {
         <Scroll hideTrack visibility="Hover">
           <PageContent>
             <Box direction="Column" gap="700">
+              <TranslateButton />
               <AutoTranslate />
             </Box>
           </PageContent>

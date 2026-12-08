@@ -5,28 +5,52 @@
 // after the message body. It renders NOTHING if translation isn't configured or the event has no
 // translatable text — so it is invisible/zero-cost for non-text events and when the backend is off.
 //
+// The "Translate" row is OFF by default. It shows only in a chat whose "Show Translate button in
+// this chat" switch is on, and there only under a message that is for sure in a language he does
+// not read (inlineTranslateRule.ts). A translation that is on screen keeps its row ("Hide
+// translation"), and "Translate" in the message menu works for every text message regardless.
+//
 // NOTE (isolation): this is the translation feature's OWN component/file. It intentionally does not
 // touch the shared voice-note transcription UI, to keep merge conflicts minimal.
 
 import React, { MouseEventHandler, useState } from 'react';
 import { Box, Icon, Icons, Menu, MenuItem, PopOut, RectCords, Spinner, Text, config } from 'folds';
-import { MatrixEvent } from 'matrix-js-sdk';
+import { MatrixEvent, Room } from 'matrix-js-sdk';
 import FocusTrap from '../../components/focus-trap';
 import { useEventTranslation } from './useTranslation';
 import { TRANSLATION_LANGUAGES, langFlag, langName } from './languages';
 import { stopPropagation } from '../../utils/keyboard';
+import { showInlineTranslateRow } from './inlineTranslateRule';
+import { useLanguageVerdict, useReadLanguages, useRoomInlineTranslate } from './useInlineTranslate';
 import * as css from './MessageTranslation.css';
 
 type MessageTranslationProps = {
   mEvent: MatrixEvent;
-  roomId: string;
+  room: Room;
 };
 
-export function MessageTranslation({ mEvent, roomId }: MessageTranslationProps) {
-  const t = useEventTranslation(mEvent, roomId);
+export function MessageTranslation({ mEvent, room }: MessageTranslationProps) {
+  const t = useEventTranslation(mEvent, room.roomId);
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
+  const { inline } = useRoomInlineTranslate(room);
+  const { languages } = useReadLanguages();
+  // Detection runs only where it can matter: the switch is on and there is text to translate.
+  const verdict = useLanguageVerdict(
+    mEvent.getId() ?? '',
+    t.body,
+    languages,
+    inline && t.supported
+  );
 
   if (!t.supported) return null;
+
+  const translationShown = t.shown && !!t.result;
+  const showRow = showInlineTranslateRow({
+    inlineOn: inline,
+    verdict,
+    translationActive: translationShown || t.loading || !!t.error || !!menuAnchor,
+  });
+  if (!showRow) return null;
 
   const openMenu: MouseEventHandler<HTMLButtonElement> = (evt) => {
     evt.stopPropagation();
@@ -62,7 +86,7 @@ export function MessageTranslation({ mEvent, roomId }: MessageTranslationProps) 
       )}
 
       {/* The trigger row: a translate button + a language-picker chevron */}
-      <Box alignItems="Center" gap="200">
+      <Box alignItems="Center" gap="200" data-translate-row>
         <button
           type="button"
           className={css.TranslateTrigger}

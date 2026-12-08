@@ -33,3 +33,13 @@ declare module '*.svg' {
   const content: string;
   export default content;
 }
+
+declare module 'eld/extrasmall' {
+  export const eld: {
+    detect: (text: string) => {
+      language: string;
+      getScores: () => Record<string, number>;
+      isReliable: () => boolean;
+    };
+  };
+}

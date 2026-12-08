@@ -36,6 +36,7 @@ import {
 } from './transcribeApi';
 import { describeTranscript, pollForBetter, runTranscriptFlow } from './transcriptFlow';
 import { VIEWPORT_MARGIN, placePopover } from './placePopover';
+import { TranscriptTranslate } from '../translation/TranscriptTranslate';
 
 /** After this long without an answer the request is a live transcription, not a lookup. */
 const SLOW_AFTER_MS = 1500;
@@ -355,6 +356,8 @@ export function TranscribeButton({
                   <Text size="T300" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {result.text}
                   </Text>
+                  {/* Translate the transcript on request; nothing unless a backend is set up. */}
+                  <TranscriptTranslate text={result.text} />
                   {described?.progress && (
                     <Text size="T200" priority="300">
                       {described.progress}

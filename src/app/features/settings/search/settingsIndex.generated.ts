@@ -3,7 +3,7 @@
  * GENERATED FILE — do not edit by hand.
  * Run `node scripts/build-settings-index.mjs` after adding a setting.
  *
- * 61 settings indexed for the Settings search field.
+ * 63 settings indexed for the Settings search field.
  */
 import { SettingsPages } from '../pages';
 import type { SettingsIndexEntry } from './settingsIndex';
@@ -374,7 +374,7 @@ export const GENERATED_SETTINGS_INDEX: SettingsIndexEntry[] = [
     section: 'Auto-translate',
     title: 'Auto-translate all messages everywhere',
     description:
-      'Automatically translate every incoming message into your chosen language, in all chats. Runs on your own server (offline) — nothing is sent to a cloud translator. You can still translate any single message on demand with the Translate button under it.',
+      'Automatically translate every incoming message into your chosen language, in all chats. Runs on your own server (offline) — nothing is sent to a cloud translator. You can still translate any single message on demand from its menu (right-click or long-press).',
   },
   {
     page: SettingsPages.TranslationPage,
@@ -391,6 +391,22 @@ export const GENERATED_SETTINGS_INDEX: SettingsIndexEntry[] = [
     title: 'Per-chat control',
     description:
       "Auto-translate can also be turned on or off for a single chat from that chat's room settings, overriding this global setting.",
+  },
+  {
+    page: SettingsPages.TranslationPage,
+    pageName: 'Translation',
+    section: 'Translate button',
+    title: 'Translate button under messages',
+    description:
+      "Off in every chat until you turn it on for a chat: open the chat's settings, General, Show Translate button in this chat. Even then it only shows under messages in a language you do not read. Translate is always in a message's menu (right-click or long-press).",
+  },
+  {
+    page: SettingsPages.TranslationPage,
+    pageName: 'Translation',
+    section: 'Translate button',
+    title: 'Languages I read',
+    description:
+      'Messages in these languages never get a Translate button. The language of a message is worked out on this device; short or mixed messages get no button. Shared with your other devices.',
   },
   {
     page: SettingsPages.DeveloperToolsPage,

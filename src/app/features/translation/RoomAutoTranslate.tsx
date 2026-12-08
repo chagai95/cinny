@@ -26,6 +26,7 @@ import { useRoom } from '../../hooks/useRoom';
 import { useTranslationConfig, useTranslationSettings } from './useTranslation';
 import { resolveRoomAutoTranslate } from './translationConfig';
 import { TRANSLATION_LANGUAGES, langFlag, langName } from './languages';
+import { useRoomInlineTranslate } from './useInlineTranslate';
 
 type LangPickerProps = {
   value: string;
@@ -94,6 +95,7 @@ export function RoomAutoTranslate() {
   const { roomId } = room;
   const settings = useTranslationSettings();
   const { config: tconfig, setRoomConfig } = useTranslationConfig();
+  const { inline, setInline } = useRoomInlineTranslate(room);
 
   // If the whole feature isn't configured, don't clutter room settings.
   if (!settings) return null;
@@ -105,6 +107,22 @@ export function RoomAutoTranslate() {
   return (
     <Box direction="Column" gap="100">
       <Text size="L400">Translation</Text>
+
+      <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
+        <SettingTile
+          title="Show Translate button in this chat"
+          description="Off: no Translate button under messages here. On: it shows only under messages in a language you do not read (the list is in Settings, Translation). Translate is always in a message's menu (right-click or long-press). Shared with your other devices."
+          after={
+            <Switch
+              variant="Primary"
+              value={inline}
+              onChange={(v) => {
+                setInline(v).catch(() => undefined);
+              }}
+            />
+          }
+        />
+      </SequenceCard>
 
       <SequenceCard className={SequenceCardStyle} variant="SurfaceVariant" direction="Column">
         <SettingTile

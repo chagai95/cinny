@@ -26,6 +26,7 @@ import {
   TranslationSettings,
 } from './translateApi';
 import { DEFAULT_TARGET_LANG } from './languages';
+import { onTranslateRequest } from './translateRequests';
 
 /** Whether translation is configured at all (endpoint present in config.json). */
 export const useTranslationSettings = (): TranslationSettings | null => {
@@ -109,6 +110,7 @@ export const getEventPlainBody = (mEvent: MatrixEvent): string | null => {
 
 export type EventTranslationState = {
   supported: boolean; // translation configured AND this event has translatable text
+  body: string | null; // the text that gets translated (null = nothing to translate)
   targetLang: string;
   loading: boolean;
   error: string | null;
@@ -185,6 +187,14 @@ export const useEventTranslation = (mEvent: MatrixEvent, roomId: string): EventT
 
   const hide = useCallback(() => setShown(false), []);
 
+  // "Translate" picked in the message menu: show the translation (never toggles it off).
+  const requestRef = useRef<() => void>(() => undefined);
+  requestRef.current = () => run(targetLang || DEFAULT_TARGET_LANG);
+  useEffect(() => {
+    if (!supported || !eventId) return undefined;
+    return onTranslateRequest(eventId, () => requestRef.current());
+  }, [supported, eventId]);
+
   // Auto-translate: when enabled for the room, translate incoming messages into the target lang
   // automatically (once per event+target; the cache guards against repeats). We skip the user's
   // OWN messages — there is no value translating what they just wrote.
@@ -205,6 +215,7 @@ export const useEventTranslation = (mEvent: MatrixEvent, roomId: string): EventT
 
   return {
     supported,
+    body,
     targetLang,
     loading,
     error,

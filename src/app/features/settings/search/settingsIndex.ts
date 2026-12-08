@@ -62,6 +62,8 @@ const KEYWORDS: Record<string, string[]> = {
   'Transcription Server Secret': ['transcribe', 'whisper', 'token', 'api', 'password'],
   'Auto-translate all messages everywhere': ['translate', 'language', 'translation'],
   'Translate into': ['translate', 'language', 'target'],
+  'Translate button under messages': ['translate', 'translation', 'inline', 'per chat'],
+  'Languages I read': ['translate', 'translation', 'language', 'speak', 'detect', 'hide'],
   'Disable Media Auto Load': ['images', 'photos', 'video', 'data', 'bandwidth'],
   'Url Preview': ['link preview', 'embed'],
   'Desktop Notifications': ['alerts', 'push', 'popup'],
