@@ -16,6 +16,7 @@ import {
 import { useRoomCreators } from '../../../hooks/useRoomCreators';
 import { useRoomPermissions } from '../../../hooks/useRoomPermissions';
 import { RoomAutoTranslate } from '../../translation/RoomAutoTranslate';
+import { RoomShowEventsSetting } from '../../room-events/RoomShowEventsSetting';
 
 type GeneralProps = {
   requestClose: () => void;
@@ -62,6 +63,8 @@ export function General({ requestClose }: GeneralProps) {
               {/* Per-chat auto-translate (offline Libre backend). Self-contained; renders nothing
                   unless the translate backend is configured. */}
               <RoomAutoTranslate />
+              {/* Fork: per-chat "Show room events in this chat" (shared with the Android app). */}
+              <RoomShowEventsSetting />
               <Box direction="Column" gap="100">
                 <Text size="L400">Advanced Options</Text>
                 <RoomUpgrade permissions={permissions} requestClose={requestClose} />

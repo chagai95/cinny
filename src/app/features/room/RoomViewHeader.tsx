@@ -77,6 +77,7 @@ import { openDmPictureHistory, useOpenMediaViewer } from '../media-viewer/state'
 import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
+import { useRoomShowEvents } from '../room-events/useRoomShowEvents';
 
 type RoomMenuProps = {
   room: Room;
@@ -97,6 +98,12 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
   const { navigateRoom } = useRoomNavigate();
 
   const [invitePrompt, setInvitePrompt] = useState(false);
+  // Fork: quick toggle for this chat's "Show room events" switch (shared with the Android app).
+  const { showEvents, setShowEvents } = useRoomShowEvents(room);
+  const handleToggleRoomEvents = () => {
+    setShowEvents(!showEvents).catch(() => undefined);
+    requestClose();
+  };
 
   const handleMarkAsRead = () => {
     markAsRead(mx, room.roomId, hideActivity);
@@ -227,6 +234,18 @@ const RoomMenu = forwardRef<HTMLDivElement, RoomMenuProps>(({ room, requestClose
         >
           <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
             Media & Files
+          </Text>
+        </MenuItem>
+        <MenuItem
+          onClick={handleToggleRoomEvents}
+          size="300"
+          after={<Icon size="100" src={showEvents ? Icons.EyeBlind : Icons.Eye} />}
+          radii="300"
+          aria-pressed={showEvents}
+          data-room-menu-room-events
+        >
+          <Text style={{ flexGrow: 1 }} as="span" size="T300" truncate>
+            {showEvents ? 'Hide Room Events' : 'Show Room Events'}
           </Text>
         </MenuItem>
         <MenuItem
