@@ -22,7 +22,8 @@ import {
 } from './staged-replay';
 import { readSnapshot } from '../app/features/startup-snapshot/snapshot';
 import { getSettings } from '../app/state/settings';
-import { installSyncStoreKeeper, noteSavedToken } from './sync-store-keeper';
+import { DEGRADED_AT_KEY, installSyncStoreKeeper, noteSavedToken } from './sync-store-keeper';
+import { deleteSyncStoreDb, openSyncStoreWithRecovery } from './sync-store-recovery';
 import { installStagedTransfer } from './staged-transfer';
 import { installSyncPrefetch, prefetchFirstSync } from './sync-prefetch';
 import { installFastVersions } from './fast-versions';
@@ -268,14 +269,60 @@ export const initClient = async (session: Session): Promise<MatrixClient> => {
     } catch {
       // ignore
     }
-    indexedDBStore = createSyncStore(false);
-    mx = createClientWithStore(session, indexedDBStore);
-    if (staged) {
-      installFastVersions(mx, readCachedVersions(session.baseUrl));
-      deferMatrixRtcDuringReplay(mx);
+    // If the main-thread store fails too, the saved copy of the chats itself is
+    // unreadable (a damaged record comes back as null → "reading 'nextBatch'"):
+    // drop ONLY that copy and start with a full first load instead of showing
+    // "Failed to load" forever. Login and encryption keys are not touched.
+    // See client/sync-store-recovery.ts.
+    let afterReset = false;
+    const opened = await openSyncStoreWithRecovery({
+      open: async (useWorker) => {
+        const store = createSyncStore(useWorker);
+        const client = createClientWithStore(session, store);
+        if (staged) {
+          installFastVersions(client, readCachedVersions(session.baseUrl));
+          deferMatrixRtcDuringReplay(client);
+          if (useWorker) installStagedTransfer(store, () => replayHints);
+        }
+        // after a reset this start IS a cold load: write the new copy lean right away
+        if (coldPrune || (afterReset && !bypassed)) installColdPrune(store, liteOptions);
+        try {
+          await store.startup();
+        } catch (openErr) {
+          try {
+            client.stopClient();
+          } catch {
+            // ignore
+          }
+          await store.destroy().catch(() => undefined);
+          throw openErr;
+        }
+        return { store, client };
+      },
+      reset: async (because) => {
+        afterReset = true;
+        // eslint-disable-next-line no-console
+        console.error(
+          'initMatrix: the saved copy of the chats cannot be read, dropping it (one full load)',
+          because
+        );
+        try {
+          localStorage.setItem(DEGRADED_AT_KEY, String(Date.now()));
+        } catch {
+          // ignore
+        }
+        await deleteSyncStoreDb();
+      },
+      log: (step, stepErr) => {
+        // eslint-disable-next-line no-console
+        console.warn(`initMatrix: sync store recovery step "${step}" failed`, stepErr);
+      },
+    });
+    indexedDBStore = opened.value.store;
+    mx = opened.value.client;
+    if (opened.reset) {
+      liteState = { ...liteState, firstLoad: true };
     }
-    if (coldPrune) installColdPrune(indexedDBStore, liteOptions);
-    await indexedDBStore.startup();
     await mx.initRustCrypto();
   }
 
