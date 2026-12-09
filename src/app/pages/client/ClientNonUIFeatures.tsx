@@ -27,6 +27,8 @@ import { useSelectedRoom } from '../../hooks/router/useSelectedRoom';
 import { useInboxNotificationsSelected } from '../../hooks/router/useInbox';
 import { useMediaAuthentication } from '../../hooks/useMediaAuthentication';
 import { getDmAvatarMxc, setPreferContactPhoto } from '../../utils/dmAvatar';
+import { CbAlertNotifier, trustedAlertOf } from '../../features/cb-moderation/CbAlertNotifier';
+import { CbRemoveToasts } from '../../features/cb-moderation/CbRemoveToasts';
 
 function PreferContactPhotoFeature() {
   const [preferContactPhoto] = useSetting(settingsAtom, 'preferContactPhoto');
@@ -220,7 +222,12 @@ function MessageNotifications() {
         return;
       }
 
-      if (showNotifications && notificationPermission('granted')) {
+      // a Connect Bern spam alert gets its own notification (CbAlertNotifier)
+      if (
+        showNotifications &&
+        notificationPermission('granted') &&
+        !trustedAlertOf(mx, room, mEvent)
+      ) {
         const avatarMxc = getDmAvatarMxc(room);
         notify({
           roomName: room.name ?? 'Unknown',
@@ -273,6 +280,8 @@ export function ClientNonUIFeatures({ children }: ClientNonUIFeaturesProps) {
       <FaviconUpdater />
       <InviteNotifications />
       <MessageNotifications />
+      <CbAlertNotifier />
+      <CbRemoveToasts />
       {children}
     </>
   );

@@ -33,6 +33,8 @@ import { testMatrixTo } from '../plugins/matrix-to';
 import { IImageContent } from '../../types/matrix/common';
 import { useOpenMediaViewer } from '../features/media-viewer/state';
 import { TranscribeButton } from '../features/transcription/TranscribeButton';
+import { parseAlert } from '../features/cb-moderation/cbmodCore';
+import { CbAlertCard } from '../features/cb-moderation/CbAlertCard';
 
 type RenderMessageContentProps = {
   displayName: string;
@@ -73,6 +75,19 @@ export function RenderMessageContent({
     roomId && eventId && eventId.startsWith('$')
       ? () => openMediaViewer({ mode: 'room', roomId, eventId })
       : undefined;
+  // Connect Bern spam alert (from the moderation service): a card with the remove button.
+  // Shown as a card only inside the alert room itself (CbAlertCard checks), else as plain text.
+  const cbAlert = roomId ? parseAlert(getContent()) : undefined;
+  if (cbAlert && roomId) {
+    const { body } = getContent<{ body?: unknown }>();
+    return (
+      <CbAlertCard
+        alert={cbAlert}
+        inRoomId={roomId}
+        fallbackText={typeof body === 'string' ? body : ''}
+      />
+    );
+  }
   const renderUrlsPreview = (urls: string[]) => {
     const filteredUrls = urls.filter((url) => !testMatrixTo(url));
     if (filteredUrls.length === 0) return undefined;

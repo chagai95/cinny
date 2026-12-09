@@ -24,6 +24,7 @@ import { getDirectCreatePath, withSearchParam } from '../../pages/pathUtils';
 import { DirectCreateSearchParams } from '../../pages/paths';
 import { useOpenMediaViewer } from '../../features/media-viewer/state';
 import { useExistingChat } from '../../features/open-chat/useExistingChat';
+import { CbMemberInfo } from '../../features/cb-moderation/CbMemberInfo';
 
 type UserRoomProfileProps = {
   userId: string;
@@ -143,6 +144,7 @@ export function UserRoomProfile({ userId }: UserRoomProfileProps) {
             {userId !== myUserId && <OptionsChip userId={userId} />}
           </Box>
         </Box>
+        {userId !== myUserId && <CbMemberInfo room={room} userId={userId} />}
         {ignored && <IgnoredUserAlert />}
         {member && membership === Membership.Ban && (
           <UserBanAlert

@@ -251,6 +251,35 @@ self.addEventListener('message', (event: ExtendableMessageEvent) => {
   }
 });
 
+/**
+ * Connect Bern spam-alert notifications (shown by the page with an action button):
+ * bring the app to the front and let the page do the rest. The page starts the 5 s
+ * Undo itself, so a tap on "Remove…" can still be cancelled. Other notifications
+ * are not touched.
+ */
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+  const data = (event.notification.data ?? {}) as { cbmod?: unknown };
+  if (!data.cbmod) return;
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const target = windows[0] as WindowClient | undefined;
+      if (target) {
+        await target.focus().catch(() => undefined);
+        target.postMessage({
+          type: 'cbmodNotificationClick',
+          action: event.action,
+          cbmod: data.cbmod,
+        });
+        return;
+      }
+      // the app was closed meanwhile: just open it (the alert is in the alert chat)
+      await self.clients.openWindow(self.registration.scope);
+    })()
+  );
+});
+
 const MEDIA_PATHS = ['/_matrix/client/v1/media/download', '/_matrix/client/v1/media/thumbnail'];
 
 function mediaPath(url: string): boolean {

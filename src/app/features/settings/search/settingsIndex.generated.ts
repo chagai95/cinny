@@ -3,7 +3,7 @@
  * GENERATED FILE — do not edit by hand.
  * Run `node scripts/build-settings-index.mjs` after adding a setting.
  *
- * 63 settings indexed for the Settings search field.
+ * 64 settings indexed for the Settings search field.
  */
 import { SettingsPages } from '../pages';
 import type { SettingsIndexEntry } from './settingsIndex';
@@ -332,6 +332,14 @@ export const GENERATED_SETTINGS_INDEX: SettingsIndexEntry[] = [
     title: 'Hide Unread Activity Dots',
     description:
       'Hide the small empty indicator shown for rooms with unread events that did not trigger a notification (e.g. rooms set to mentions-only or otherwise downgraded). Rooms with notification or highlight counts are unaffected.',
+  },
+  {
+    page: SettingsPages.NotificationPage,
+    pageName: 'Notifications',
+    section: 'Connect Bern',
+    title: 'Connect Bern spam alerts',
+    description:
+      'Get an alert in the chat “🚨 Connect Bern spam alerts” (and a notification) when a message in a Connect Bern group looks like spam, with a button to remove the sender from all groups and delete the message. On unless you switch it off.',
   },
   {
     page: SettingsPages.DevicesPage,

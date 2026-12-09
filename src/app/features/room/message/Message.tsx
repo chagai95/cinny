@@ -72,6 +72,7 @@ import colorMXID from '../../../../util/colorMXID';
 import { getPowerTagIconSrc } from '../../../hooks/useMemberPowerTag';
 import { MessageTranslation } from '../../translation/MessageTranslation';
 import { MessageTranslateItem } from '../../translation/MessageTranslateItem';
+import { MessageCbRemoveItem } from '../../cb-moderation/MessageCbRemoveItem';
 import { IrrelevantContent, MessageIrrelevantItem, useIrrelevantMarkers } from '../../irrelevant';
 
 export type ReactionHandler = (keyOrMxc: string, shortcode: string) => void;
@@ -1132,6 +1133,13 @@ export const Message = as<'div', MessageProps>(
                                   onClose={closeMenu}
                                 />
                               )}
+                              {mEvent.getSender() !== mx.getUserId() && (
+                                <MessageCbRemoveItem
+                                  room={room}
+                                  mEvent={mEvent}
+                                  onClose={closeMenu}
+                                />
+                              )}
                             </Box>
                           </>
                         )}
@@ -1293,6 +1301,13 @@ export const Event = as<'div', EventProps>(
                               )}
                               {mEvent.getSender() !== mx.getUserId() && (
                                 <MessageReportItem
+                                  room={room}
+                                  mEvent={mEvent}
+                                  onClose={closeMenu}
+                                />
+                              )}
+                              {mEvent.getSender() !== mx.getUserId() && (
+                                <MessageCbRemoveItem
                                   room={room}
                                   mEvent={mEvent}
                                   onClose={closeMenu}

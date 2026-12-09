@@ -277,6 +277,8 @@ function RoomNotificationsGroupComp({
             htmlReactParserOptions={htmlReactParserOptions}
             linkifyOpts={linkifyOpts}
             outlineAttachment
+            // roomId alone (no eventId): only lets a spam-alert card render here
+            roomId={room.roomId}
           />
         );
       },

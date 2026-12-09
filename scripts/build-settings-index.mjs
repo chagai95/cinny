@@ -35,7 +35,14 @@ const PAGES = [
     ['src/app/features/settings/general', 'src/app/features/transcription'],
   ],
   ['AccountPage', 'Account', ['src/app/features/settings/account']],
-  ['NotificationPage', 'Notifications', ['src/app/features/settings/notifications']],
+  [
+    'NotificationPage',
+    'Notifications',
+    [
+      'src/app/features/settings/notifications',
+      'src/app/features/cb-moderation/CbSpamAlertsSetting.tsx',
+    ],
+  ],
   ['DevicesPage', 'Devices', ['src/app/features/settings/devices']],
   ['EmojisStickersPage', 'Emojis & Stickers', ['src/app/features/settings/emojis-stickers']],
   ['TranslationPage', 'Translation', ['src/app/features/settings/translation']],
