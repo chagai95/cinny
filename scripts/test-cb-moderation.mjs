@@ -928,3 +928,34 @@ test('member summary + how-we-know + removal source (his phone vs this tool)', (
     'Admin: never',
   ]);
 });
+
+test('timeline: a ghost accepting the add is not "joined by themselves"', () => {
+  const date = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const rows = groupTimelineRows(
+    [
+      { ts: Date.UTC(2025, 6, 5), roomId: '!g:x', kind: 'added', via: 'bridge-sync' },
+      {
+        ts: Date.UTC(2025, 6, 5, 0, 1),
+        roomId: '!g:x',
+        kind: 'joined',
+        via: 'matrix',
+        detail: 'accepted invite',
+      },
+    ],
+    '!g:x',
+    (i) => i,
+    date
+  );
+  assert.deepEqual(rows, [
+    {
+      ts: Date.UTC(2025, 6, 5),
+      text: '2025-07-05 — added (by unknown)',
+      how: 'synced by the bridge, adder unknown',
+    },
+    {
+      ts: Date.UTC(2025, 6, 5, 0, 1),
+      text: '2025-07-05 — joined (accepted the add)',
+      how: 'recorded in Matrix',
+    },
+  ]);
+});

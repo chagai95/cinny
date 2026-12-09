@@ -557,7 +557,7 @@ const NET_NAME: Record<string, string> = {
 export const howKnown = (h: CbHistoryEntry): string => {
   const net = h.via ? NET_NAME[h.via] : undefined;
   if (h.via === 'bridge-sync') return 'synced by the bridge, adder unknown';
-  if (h.by) return net ? `${net} told us who` : 'recorded in Matrix';
+  if (h.by || h.via === 'matrix') return net ? `${net} told us who` : 'recorded in Matrix';
   if (net) return `${net} did not say who`;
   return 'not recorded';
 };
@@ -591,6 +591,9 @@ export const groupTimelineRows = (
     const who = h.byName ?? (h.by ? nameOf(h.by) : undefined);
     let what: string;
     if (h.kind === 'added') what = who ? `added by ${who}` : 'added (by unknown)';
+    else if (h.kind === 'joined' && h.detail === 'accepted invite')
+      // the Matrix side of an add (the ghost accepts the invite): not a join of their own
+      what = 'joined (accepted the add)';
     else if (h.kind === 'joined')
       what =
         h.via === 'bridge-sync'
@@ -605,7 +608,12 @@ export const groupTimelineRows = (
     if (OUT_KINDS.has(h.kind)) wasOut = true;
     if (IN_KINDS.has(h.kind)) wasOut = false;
     const detail =
-      h.detail && h.kind !== 'made_admin' && h.kind !== 'admin_removed' ? ` (${h.detail})` : '';
+      h.detail &&
+      h.kind !== 'made_admin' &&
+      h.kind !== 'admin_removed' &&
+      h.detail !== 'accepted invite'
+        ? ` (${h.detail})`
+        : '';
     return {
       ts: h.ts,
       text: `${h.ts ? date(h.ts) : 'date unknown'} — ${what}${detail}`,
