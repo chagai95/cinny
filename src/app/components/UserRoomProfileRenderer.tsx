@@ -20,10 +20,23 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
 
   if (!room) return null;
 
+  // Keep the popout on screen: it opens above or below the tap point (whichever side has more
+  // room) and never grows taller than that room; longer content scrolls inside it.
+  const wanted = position ?? 'Top';
+  const vh = window.innerHeight;
+  const above = cords.y;
+  const below = vh - (cords.y + cords.height);
+  let side: typeof wanted = wanted;
+  let maxH = vh - 24;
+  if (wanted === 'Top' || wanted === 'Bottom') {
+    side = (wanted === 'Top' ? above >= below : above > below) ? 'Top' : 'Bottom';
+    maxH = Math.max(240, Math.min(vh - 24, (side === 'Top' ? above : below) - 12));
+  }
+
   return (
     <PopOut
       anchor={cords}
-      position={position ?? 'Top'}
+      position={side}
       align="Start"
       content={
         <FocusTrap
@@ -34,7 +47,16 @@ function UserRoomProfileContextMenu({ state }: { state: UserRoomProfileState }) 
             escapeDeactivates: stopPropagation,
           }}
         >
-          <Menu style={{ width: toRem(340) }}>
+          <Menu
+            style={{
+              width: toRem(340),
+              maxWidth: 'calc(100vw - 16px)',
+              maxHeight: toRem(maxH),
+              overflowY: 'auto',
+              overscrollBehavior: 'contain',
+            }}
+            data-user-profile-menu
+          >
             <SpaceProvider value={space ?? null}>
               <RoomProvider value={room}>
                 <UserRoomProfile userId={userId} />

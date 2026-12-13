@@ -38,6 +38,8 @@ export function CbMemberInfo({ room, userId }: { room: Room; userId: string }) {
   const [dateFormatString] = useSetting(settingsAtom, 'dateFormatString');
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  // collapsed by default: the full history is long and made the profile popout overflow the screen
+  const [expanded, setExpanded] = useState(false);
   const show =
     cb.access === 'allowed' && isCbGroup(room.roomId, cb.groupIds) && userId !== mx.getUserId();
 
@@ -120,15 +122,25 @@ export function CbMemberInfo({ room, userId }: { room: Room; userId: string }) {
         )}
         {summary.length > 0 && (
           <Box direction="Column" gap="100" data-cbmod-summary>
-            {summary.map((line) => (
-              <Text key={line} size="T300">
+            {summary.map((line, i) => (
+              <Text
+                key={line}
+                size="T300"
+                style={!expanded && i >= 2 ? { display: 'none' } : undefined}
+                data-cbmod-extra={i >= 2 ? '' : undefined}
+              >
                 {line}
               </Text>
             ))}
           </Box>
         )}
         {state.status === 'ok' && (
-          <Box direction="Column" gap="300">
+          <Box
+            direction="Column"
+            gap="300"
+            style={expanded ? undefined : { display: 'none' }}
+            data-cbmod-sections
+          >
             {sections.map((sec) => {
               const timeline = groupTimelineRows(
                 info?.history ?? [],
@@ -202,6 +214,21 @@ export function CbMemberInfo({ room, userId }: { room: Room; userId: string }) {
           <Text size="T200" priority="300" data-cbmod-protected>
             Protected{info.protectedReason ? `: ${info.protectedReason}` : ''}.
           </Text>
+        )}
+        {state.status === 'ok' && (
+          <Box>
+            <Button
+              size="300"
+              variant="Secondary"
+              fill="None"
+              radii="300"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              data-cbmod-toggle={expanded ? 'less' : 'more'}
+            >
+              <Text size="B300">{expanded ? 'Show less ▴' : 'Show more ▾'}</Text>
+            </Button>
+          </Box>
         )}
         <Box>
           <Button
