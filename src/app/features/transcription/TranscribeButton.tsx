@@ -32,6 +32,7 @@ import {
   TranscribeError,
   TranscribeResponse,
   fetchStoredTranscript,
+  pickTranscribeConfig,
   requestTranscription,
 } from './transcribeApi';
 import { describeTranscript, pollForBetter, runTranscriptFlow } from './transcriptFlow';
@@ -79,8 +80,14 @@ export function TranscribeButton({
   // config.json lets the endpoint/token ship with the static site so transcription
   // works out of the box without each user re-entering the secret in Settings.
   const { transcription: configTranscription } = useClientConfig();
-  const apiBase = apiBaseSetting?.trim() || configTranscription?.endpoint || '';
-  const apiSecret = apiSecretSetting?.trim() || configTranscription?.token || '';
+  // An unusable Settings URL (no https://, autofilled name, …) is ignored — it
+  // would be fetched relative to the page and hit the static site's 404 page.
+  const { baseOverride: apiBase = '', secretOverride: apiSecret = '' } = pickTranscribeConfig(
+    apiBaseSetting,
+    apiSecretSetting,
+    configTranscription?.endpoint,
+    configTranscription?.token
+  );
 
   const [anchor, setAnchor] = useState<RectCords>();
   // The always-present Close button. Keeping a stable, tabbable node in the popover

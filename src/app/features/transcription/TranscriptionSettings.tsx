@@ -52,6 +52,9 @@ export function TranscriptionSettings() {
             placeholder={DEFAULT_TRANSCRIBE_API_BASE}
             value={apiBase ?? ''}
             onChange={handleBaseChange}
+            type="url"
+            name="transcribe-api-base"
+            autoComplete="off"
             outlined
           />
         </SettingTile>
@@ -69,6 +72,8 @@ export function TranscriptionSettings() {
             placeholder="Bearer secret (optional)"
             value={apiSecret ?? ''}
             onChange={handleSecretChange}
+            name="transcribe-api-secret"
+            autoComplete="new-password"
             outlined
           />
         </SettingTile>

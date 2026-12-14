@@ -118,11 +118,68 @@ export type TranscribeConfig = {
 
 const trimTrailingSlash = (s: string): string => s.replace(/\/+$/, '');
 
+/**
+ * Only a full http(s) address can be the transcription server. Anything else
+ * (a bare word, "mx.chagai.website/…" without https://, a browser-autofilled
+ * user name) would be fetched RELATIVE to the page and hit the static site,
+ * e.g. Netlify's HTML "Page not found" — so such values are ignored.
+ */
+export const isUsableApiBase = (value?: string): boolean => {
+  const v = value?.trim();
+  if (!v) return false;
+  try {
+    const u = new URL(v);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && !!u.host;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Pick the endpoint + secret the button uses. Settings override > config.json,
+ * but an unusable Settings URL is ignored; the Settings secret then only fills
+ * in when config.json has none (it was typed for the ignored URL, or autofilled).
+ */
+export const pickTranscribeConfig = (
+  settingBase?: string,
+  settingSecret?: string,
+  configEndpoint?: string,
+  configToken?: string
+): TranscribeConfig => {
+  const sBase = settingBase?.trim() ?? '';
+  const sSecret = settingSecret?.trim() ?? '';
+  const cBase = configEndpoint?.trim() ?? '';
+  const cToken = configToken?.trim() ?? '';
+  if (isUsableApiBase(sBase)) {
+    return { baseOverride: sBase, secretOverride: sSecret || cToken };
+  }
+  return {
+    baseOverride: isUsableApiBase(cBase) ? cBase : '',
+    secretOverride: sBase ? cToken || sSecret : sSecret || cToken,
+  };
+};
+
 export const getTranscribeApiBase = (config?: TranscribeConfig): string => {
   const override = config?.baseOverride?.trim();
-  if (override) return trimTrailingSlash(override);
+  if (override && isUsableApiBase(override)) return trimTrailingSlash(override);
   const envBase = (import.meta.env.VITE_TRANSCRIBE_API_BASE as string | undefined)?.trim();
-  return trimTrailingSlash(envBase || DEFAULT_TRANSCRIBE_API_BASE);
+  return trimTrailingSlash(
+    envBase && isUsableApiBase(envBase) ? envBase : DEFAULT_TRANSCRIBE_API_BASE
+  );
+};
+
+/** A web page (not the API's JSON) came back: say where, not the HTML. */
+const describeHttpFailure = (status: number, url: string, detail: string): string => {
+  if (/^\s*</.test(detail)) {
+    let where = url;
+    try {
+      where = new URL(url).host;
+    } catch {
+      /* keep url */
+    }
+    return `Transcription failed (${status}): ${where} is not the transcription server. Check Settings → General → Transcription Server URL (leave it empty).`;
+  }
+  return `Transcription failed (${status})${detail ? `: ${detail.slice(0, 200)}` : ''}`;
 };
 
 const getTranscribeApiSecret = (config?: TranscribeConfig): string | undefined => {
@@ -209,10 +266,7 @@ export const requestTranscription = async (
     } catch {
       detail = '';
     }
-    throw new TranscribeError(
-      `Transcription failed (${res.status})${detail ? `: ${detail.slice(0, 200)}` : ''}`,
-      res.status
-    );
+    throw new TranscribeError(describeHttpFailure(res.status, res.url || url, detail), res.status);
   }
 
   let data: unknown;

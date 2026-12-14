@@ -250,3 +250,76 @@ test('label: a draft explains that a better version is coming', () => {
     /Open again/
   );
 });
+
+// --- endpoint choice (2026-12-14: a relative/autofilled Settings URL sent the
+// request to the static site's "Page not found" page) ---
+import {
+  isUsableApiBase,
+  pickTranscribeConfig,
+} from '../src/app/features/transcription/transcribeApi.ts';
+
+const CFG = 'https://mx.chagai.website/apptranscribe';
+
+test('isUsableApiBase accepts only full http(s) URLs', () => {
+  assert.equal(isUsableApiBase(CFG), true);
+  assert.equal(isUsableApiBase('http://127.0.0.1:8778'), true);
+  for (const bad of [
+    '',
+    '  ',
+    'chagai',
+    '@chagai:chagai.website',
+    'mx.chagai.website/apptranscribe',
+    '/apptranscribe',
+    'ftp://x',
+    'javascript:alert(1)',
+    undefined,
+  ]) {
+    assert.equal(isUsableApiBase(bad), false, String(bad));
+  }
+});
+
+test('pickTranscribeConfig: no Settings override -> config.json', () => {
+  assert.deepEqual(pickTranscribeConfig('', '', CFG, 'tok'), {
+    baseOverride: CFG,
+    secretOverride: 'tok',
+  });
+});
+
+test('pickTranscribeConfig: valid Settings override wins, its secret too', () => {
+  assert.deepEqual(pickTranscribeConfig('https://other.example/t', 's', CFG, 'tok'), {
+    baseOverride: 'https://other.example/t',
+    secretOverride: 's',
+  });
+  assert.deepEqual(pickTranscribeConfig('https://other.example/t', '', CFG, 'tok'), {
+    baseOverride: 'https://other.example/t',
+    secretOverride: 'tok',
+  });
+});
+
+test('pickTranscribeConfig: unusable Settings URL is ignored, config token preferred', () => {
+  for (const junk of ['chagai', 'mx.chagai.website/apptranscribe', '/apptranscribe']) {
+    assert.deepEqual(
+      pickTranscribeConfig(junk, 'my-password', CFG, 'tok'),
+      { baseOverride: CFG, secretOverride: 'tok' },
+      junk
+    );
+  }
+});
+
+test('pickTranscribeConfig: Settings secret alone still used when config has none', () => {
+  assert.deepEqual(pickTranscribeConfig('', 's', CFG, ''), {
+    baseOverride: CFG,
+    secretOverride: 's',
+  });
+  assert.deepEqual(pickTranscribeConfig('', 's', CFG, 'tok'), {
+    baseOverride: CFG,
+    secretOverride: 's',
+  });
+});
+
+test('pickTranscribeConfig: bad config endpoint falls back to the built-in default', () => {
+  assert.deepEqual(pickTranscribeConfig('', '', 'apptranscribe', 'tok'), {
+    baseOverride: '',
+    secretOverride: 'tok',
+  });
+});
