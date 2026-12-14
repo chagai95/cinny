@@ -78,6 +78,7 @@ import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
 import { useRoomShowEvents } from '../room-events/useRoomShowEvents';
+import { RoomRenameDialog } from '../room-rename';
 
 type RoomMenuProps = {
   room: Room;
@@ -465,6 +466,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
 
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const [pinMenuAnchor, setPinMenuAnchor] = useState<RectCords>();
+  const [renameOpen, setRenameOpen] = useState(false);
   const direct = useIsDirectRoom();
 
   const pinnedEvents = useRoomPinnedEvents(room);
@@ -561,9 +563,31 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
             </Avatar>
           )}
           <Box direction="Column">
-            <Text size={topic ? 'H5' : 'H3'} truncate>
-              {name}
-            </Text>
+            <Box alignItems="Center" gap="100">
+              <Text size={topic ? 'H5' : 'H3'} truncate>
+                {name}
+              </Text>
+              <IconButton
+                size="300"
+                radii="300"
+                fill="None"
+                onClick={() => setRenameOpen(true)}
+                aria-label="Rename chat"
+                title="Rename chat"
+                data-room-rename-button
+                style={{ flexShrink: 0 }}
+              >
+                <Icon size="50" src={Icons.Pencil} />
+              </IconButton>
+              {renameOpen && (
+                <RoomRenameDialog
+                  room={room}
+                  name={name}
+                  direct={direct}
+                  onClose={() => setRenameOpen(false)}
+                />
+              )}
+            </Box>
             {topic && (
               <UseStateProvider initial={false}>
                 {(viewTopic, setViewTopic) => (
