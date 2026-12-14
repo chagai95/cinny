@@ -82,6 +82,7 @@ import {
   useChatList,
 } from '../../../features/chat-list';
 import { DimmedRow } from '../../../features/chat-list/styles.css';
+import { NewNumberDialog } from '../../../features/wa-new-number';
 import { useStartupSnapshotWriter } from '../../../features/startup-snapshot/useStartupSnapshotWriter';
 import { useMediaAuthentication } from '../../../hooks/useMediaAuthentication';
 
@@ -344,6 +345,29 @@ export function Home() {
                         }}
                       />
                     )}
+                  </>
+                )}
+              </UseStateProvider>
+              <UseStateProvider initial={false}>
+                {(open, setOpen) => (
+                  <>
+                    <NavItem variant="Background" radii="400">
+                      <NavButton onClick={() => setOpen(true)} data-new-number-button>
+                        <NavItemContent>
+                          <Box as="span" grow="Yes" alignItems="Center" gap="200">
+                            <Avatar size="200" radii="400">
+                              <Icon src={Icons.Phone} size="100" />
+                            </Avatar>
+                            <Box as="span" grow="Yes">
+                              <Text as="span" size="Inherit" truncate>
+                                New number
+                              </Text>
+                            </Box>
+                          </Box>
+                        </NavItemContent>
+                      </NavButton>
+                    </NavItem>
+                    {open && <NewNumberDialog onClose={() => setOpen(false)} />}
                   </>
                 )}
               </UseStateProvider>
