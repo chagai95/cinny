@@ -71,6 +71,7 @@ import { CreateSpaceModalRenderer } from '../features/create-space';
 import { SearchModalRenderer } from '../features/search';
 import { getFallbackSession } from '../state/sessions';
 import { CallStatusRenderer } from './CallStatusRenderer';
+import { UpdateBanner } from '../features/app-update/UpdateBanner';
 import { LinkCallPanel } from '../features/link-call/LinkCallPanel';
 import { CallEmbedProvider } from '../components/CallEmbedProvider';
 import { RouteErrorPage } from '../components/error-boundary/AppErrorPage';
@@ -146,6 +147,7 @@ export const createRouter = (clientConfig: ClientConfig, screenSize: ScreenSize)
                         </ClientLayout>
                         <CallStatusRenderer />
                         <LinkCallPanel />
+                        <UpdateBanner />
                       </CallEmbedProvider>
                       <SearchModalRenderer />
                       <UserRoomProfileRenderer />

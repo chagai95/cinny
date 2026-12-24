@@ -18,6 +18,7 @@ import { RootErrorBoundary } from './app/components/error-boundary/AppErrorPage'
 import './app/i18n';
 import { claimIfUncontrolled, pushSessionToSW } from './sw-session';
 import { getFallbackSession } from './app/state/sessions';
+import { watchForUpdates } from './app-update';
 import { initPersistentStorageRequest } from './storage-persist';
 
 document.body.classList.add(configClass, varsClass);
@@ -36,6 +37,7 @@ if ('serviceWorker' in navigator) {
     pushSessionToSW(session?.baseUrl, session?.accessToken);
   };
 
+  watchForUpdates(navigator.serviceWorker);
   navigator.serviceWorker.register(swUrl).then(sendSessionToSW);
   navigator.serviceWorker.ready.then(sendSessionToSW);
   claimIfUncontrolled();
