@@ -77,6 +77,8 @@ import { openDmPictureHistory, useOpenMediaViewer } from '../media-viewer/state'
 import { useCallEmbed, useCallStart } from '../../hooks/useCallEmbed';
 import { useLivekitSupport } from '../../hooks/useLivekitSupport';
 import { webRTCSupported } from '../../utils/rtc';
+import { LinkCallButton } from '../link-call/LinkCallButton';
+import { useRoomCallLink } from '../link-call/useRoomCallLink';
 import { useRoomShowEvents } from '../room-events/useRoomShowEvents';
 import { RoomRenameDialog } from '../room-rename';
 
@@ -463,6 +465,7 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
   );
   const livekitSupported = useLivekitSupport();
   const rtcSupported = webRTCSupported();
+  const callLink = useRoomCallLink(room);
 
   const [menuAnchor, setMenuAnchor] = useState<RectCords>();
   const [pinMenuAnchor, setPinMenuAnchor] = useState<RectCords>();
@@ -703,9 +706,13 @@ export function RoomViewHeader({ callView }: { callView?: boolean }) {
               </FocusTrap>
             }
           />
-          {!room.isCallRoom() && livekitSupported && rtcSupported && hasCallPermission && (
-            <CallButton />
-          )}
+          {/* A chat with a call link has one call button: the one that rings into the link. */}
+          {callLink && <LinkCallButton room={room} link={callLink} />}
+          {!callLink &&
+            !room.isCallRoom() &&
+            livekitSupported &&
+            rtcSupported &&
+            hasCallPermission && <CallButton />}
           {screenSize === ScreenSize.Desktop && (
             <TooltipProvider
               position="Bottom"
